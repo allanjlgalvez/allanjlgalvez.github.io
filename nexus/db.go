@@ -89,12 +89,33 @@ ALTER TABLE entities ADD COLUMN deleted_at TEXT NOT NULL DEFAULT '';
 ALTER TABLE entities ADD COLUMN verified TEXT NOT NULL DEFAULT '';
 CREATE INDEX entities_deleted ON entities(deleted_at);
 `,
+	// v3: notas con categorías; la sección Médico se reduce a Emergencia (ver migrateV3)
+	`
+UPDATE events SET kind='General' WHERE kind IN ('nota','');
+UPDATE events SET kind='Salud' WHERE kind='cita médica';
+UPDATE events SET kind='Regalos' WHERE kind='regalo';
+`,
+}
+
+// migrationSteps corre código Go después del SQL de una migración (índice base 0).
+var migrationSteps = map[int]func(*sql.Tx) error{
+	0: seed,
+	2: migrateV3,
 }
 
 func migrate() error {
 	var v int
 	if err := db.QueryRow("PRAGMA user_version").Scan(&v); err != nil {
 		return err
+	}
+	if v > 0 && v < len(migrations) {
+		// Copia de seguridad antes de cambiar una base que ya tiene datos.
+		dir := filepath.Join(dataDir, "respaldos", "auto")
+		_ = os.MkdirAll(dir, 0o700)
+		name := filepath.Join(dir, fmt.Sprintf("antes-de-actualizar-v%d-%s.db", v, time.Now().Format("2006-01-02-150405")))
+		if _, err := db.Exec("VACUUM INTO ?", name); err != nil {
+			return fmt.Errorf("no se pudo respaldar antes de actualizar la base: %w", err)
+		}
 	}
 	for i := v; i < len(migrations); i++ {
 		tx, err := db.Begin()
@@ -105,10 +126,10 @@ func migrate() error {
 			tx.Rollback()
 			return fmt.Errorf("migración %d: %w", i+1, err)
 		}
-		if i == 0 {
-			if err := seed(tx); err != nil {
+		if step := migrationSteps[i]; step != nil {
+			if err := step(tx); err != nil {
 				tx.Rollback()
-				return err
+				return fmt.Errorf("migración %d: %w", i+1, err)
 			}
 		}
 		if _, err := tx.Exec(fmt.Sprintf("PRAGMA user_version = %d", i+1)); err != nil {
@@ -156,17 +177,10 @@ const schemaPersona = `{"sections":[
   {"key":"direccion","label":"Dirección","type":"textarea"},
   {"key":"instagram","label":"Instagram","type":"text"},
   {"key":"facebook","label":"Facebook","type":"text"}]},
- {"id":"medico","label":"Médico","fields":[
+ {"id":"medico","label":"Emergencia","fields":[
   {"key":"tipo_sangre","label":"Tipo de sangre","type":"select","options":["O+","O-","A+","A-","B+","B-","AB+","AB-"]},
   {"key":"alergias","label":"Alergias","type":"textarea"},
-  {"key":"padecimientos","label":"Padecimientos / condiciones","type":"textarea"},
-  {"key":"medicamentos","label":"Medicamentos","type":"textarea"},
-  {"key":"medico","label":"Médico de cabecera","type":"text"},
-  {"key":"telefono_medico","label":"Teléfono del médico","type":"phone"},
-  {"key":"seguro_medico","label":"Seguro médico","type":"text"},
-  {"key":"poliza_seguro","label":"Póliza","type":"text"},
-  {"key":"contacto_emergencia","label":"Contacto de emergencia","type":"text"},
-  {"key":"donante","label":"Donante de órganos","type":"checkbox"}]},
+  {"key":"contacto_emergencia","label":"Contacto de emergencia","type":"text"}]},
  {"id":"preferencias","label":"Gustos","fields":[
   {"key":"comida_favorita","label":"Comida favorita","type":"text"},
   {"key":"no_le_gusta","label":"No le gusta","type":"textarea"},

@@ -223,8 +223,8 @@ h2{font-size:14px;font-weight:700;color:var(--acc)}
 /* Formularios */
 .form{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px 16px}
 .form .wide{grid-column:1/-1}
-label.f{display:flex;flex-direction:column;gap:6px}
-label.f>span{font:700 10px var(--fx);letter-spacing:.2em;color:var(--mut);text-transform:uppercase}
+label.f,div.f{display:flex;flex-direction:column;gap:6px}
+label.f>span,div.f>span{font:700 10px var(--fx);letter-spacing:.2em;color:var(--mut);text-transform:uppercase}
 input,select,textarea{font:600 16px var(--f);color:var(--tx);background:rgba(255,255,255,.03);border:1px solid var(--line2);padding:9px 11px;outline:none;width:100%;border-radius:0}
 textarea{min-height:84px;resize:vertical;line-height:1.4}
 input:focus,select:focus,textarea:focus{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 5%,transparent);box-shadow:0 0 0 1px var(--acc)}
@@ -251,6 +251,22 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--cy)}
 .ev .tt{font-weight:700;font-size:17px;flex:1}
 .ev .bd{white-space:pre-wrap;color:#b7c4d4;margin-top:6px;overflow-wrap:anywhere}
 .ev .ibtn{width:28px;height:28px}
+.notesbar{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.notes{display:grid;gap:12px;margin-top:16px}
+.note{--c:var(--cy);position:relative;padding:14px 18px;background:rgba(255,255,255,.025);border:1px solid var(--line);border-left:3px solid var(--c)}
+.note .h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.note .kd{font:700 11px var(--fx);letter-spacing:.14em;text-transform:uppercase;color:var(--c);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);padding:3px 8px}
+.note .tt{font-weight:700;font-size:18px;flex:1}
+.note .dt{font:700 12px var(--fx);color:var(--mut);letter-spacing:.1em}
+.note .bd{white-space:pre-wrap;color:#d3dde8;font-size:17px;line-height:1.45;margin-top:8px;overflow-wrap:anywhere}
+.note .ibtn{width:30px;height:30px}
+.catpick{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.catlist{display:grid;gap:8px}
+.catrow{display:grid;grid-template-columns:44px 1fr auto 34px;align-items:center;gap:10px}
+.catrow input[type=color]{width:44px;height:34px;padding:0;border:1px solid var(--line2);background:transparent;cursor:pointer}
+.catrow input[type=text]{width:100%}
+.catlist>.btn{justify-self:start;margin-top:4px}
 
 /* Archivos */
 .drop{border:1px dashed var(--line2);padding:22px;text-align:center;color:var(--mut);cursor:pointer;transition:all .15s}

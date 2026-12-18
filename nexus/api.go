@@ -63,6 +63,7 @@ func routes(web fs.FS) http.Handler {
 	mux.HandleFunc("POST /api/entities/{id}/events", auth(hEventSave))
 	mux.HandleFunc("PUT /api/events/{id}", auth(hEventSave))
 	mux.HandleFunc("DELETE /api/events/{id}", auth(hEventDelete))
+	mux.HandleFunc("PUT /api/note-categories", auth(hNoteCategories))
 
 	mux.HandleFunc("POST /api/entities/{id}/files", auth(hFileUpload))
 	mux.HandleFunc("DELETE /api/files/{id}", auth(hFileDelete))
@@ -328,6 +329,13 @@ func hAll(w http.ResponseWriter, r *http.Request) {
 	}
 	rows.Close()
 	out["relations"] = rels
+
+	cats, err := loadNoteCategories(db)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	out["note_categories"] = cats
 
 	writeJSON(w, out)
 }
@@ -685,8 +693,9 @@ func hEventSave(w http.ResponseWriter, r *http.Request) {
 		jsonErr(w, http.StatusBadRequest, "escribe un título o una descripción")
 		return
 	}
+	in.Kind = strings.TrimSpace(in.Kind)
 	if in.Kind == "" {
-		in.Kind = "nota"
+		in.Kind = "General"
 	}
 	id := pathID(r)
 	if r.Method == http.MethodPost {

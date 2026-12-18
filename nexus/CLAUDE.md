@@ -58,15 +58,21 @@ D:\Nexus\
     **Nada se borra de inmediato**: `DELETE /api/entities/:id` manda a la papelera; solo
     `POST /api/trash/purge` borra definitivamente. Todas las consultas de la app deben
     filtrar `deleted_at=''` (usar la constante `entityCols` + `scanEntity`).
-  - `relations` (dirigidas: `from_id —label→ to_id`), `events` (línea de tiempo),
+  - `relations` (dirigidas: `from_id —label→ to_id`), `events` (notas: `kind` = nombre de la
+    categoría, `date` opcional; categorías en `settings.note_categories` como `[{name,color}]`,
+    se editan con `PUT /api/note-categories` y `GET /api/all` las trae con su conteo),
     `files` (en `datos/archivos/<entity_id>/`, miniatura opcional `_t.jpg`),
     `settings` (hash de contraseña), `sessions`.
   - Las claves de campo son inmutables; si se quita un campo, sus datos se
     muestran en la pestaña «Otros datos». Claves usadas por la interfaz:
     `fecha_nacimiento` (cumpleaños), `telefono`, `telefono_2`, `email`,
-    `direccion`, `empresa`, `ocupacion`, `apodo`, `alergias`/`padecimientos`/`tipo_sangre` (resaltados).
+    `direccion`, `empresa`, `ocupacion`, `apodo`, `alergias`/`tipo_sangre` (resaltados).
+    La sección `medico` se llama «Emergencia» y solo tiene `tipo_sangre`, `alergias` y
+    `contacto_emergencia`; lo demás de salud va en notas «Salud» (migración v3, `notes.go`).
 - **Cambios de esquema**: agregar una cadena nueva al final de `migrations` en
-  `db.go`; nunca editar las existentes.
+  `db.go`; nunca editar las existentes. Si hace falta código Go, registrarlo en
+  `migrationSteps`. Antes de migrar una base con datos se guarda
+  `respaldos/auto/antes-de-actualizar-v<N>-<fecha>.db`.
 - **API**: `GET /api/all` devuelve tipos + entidades + relaciones; el navegador
   guarda todo en memoria (`S`) y busca del lado del cliente. Toda petición que no
   sea GET debe traer la cabecera `X-Nexus: 1` (protección CSRF) y la cookie de
@@ -135,7 +141,7 @@ para regenerar `rsrc_windows_amd64.syso` (se compila solo en Windows/amd64).
 
 Hecho: red (vistas Red/Árbol/Órbita, filtros por tipo, cumpleaños próximos),
 expedientes con pestañas por sección, mapa de conexiones navegable, edición,
-etiquetas, línea de tiempo, archivos con galería y foto de perfil, búsqueda
+etiquetas, notas por categoría, archivos con galería y foto de perfil, búsqueda
 global (Ctrl+K, incluye notas), editor de tipos y campos, acceso desde el
 celular con QR, cambio de contraseña, respaldo cifrado + restaurar arrastrando
 el `.nexus` sobre el `.exe`, respaldo automático diario, importador de Google

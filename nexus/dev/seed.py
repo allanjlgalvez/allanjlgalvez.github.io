@@ -23,7 +23,7 @@ def upload(eid,data,foto=True):
     return call('POST',f'/api/entities/{eid}/files',raw=parts,ct='multipart/form-data; boundary='+bd)
 P,V,M=1,2,3
 people=[
- ('Laura Méndez Ríos',['familia'],{'apodo':'Lau','fecha_nacimiento':'1962-11-28','tipo_sangre':'O+','alergias':'Penicilina','padecimientos':'Hipertensión controlada','medicamentos':'Losartán 50mg','telefono':'55 1234 5678','ocupacion':'Maestra jubilada'},((0,240,255),(255,42,109))),
+ ('Laura Méndez Ríos',['familia'],{'apodo':'Lau','fecha_nacimiento':'1962-11-28','tipo_sangre':'O+','alergias':'Penicilina','contacto_emergencia':'Roberto Méndez','telefono':'55 1234 5678','ocupacion':'Maestra jubilada'},((0,240,255),(255,42,109))),
  ('Roberto Méndez',['familia'],{'fecha_nacimiento':'1960-03-14','tipo_sangre':'A+','telefono':'55 2345 6789','ocupacion':'Ingeniero'},((249,158,26),(0,240,255))),
  ('Sofía Méndez',['familia'],{'fecha_nacimiento':'1990-12-02','tipo_sangre':'O+','email':'sofia@ejemplo.com','ocupacion':'Diseñadora','comida_favorita':'Sushi'},((255,42,109),(252,238,10))),
  ('Diego Méndez',['familia'],{'fecha_nacimiento':'1994-07-19','telefono':'55 9876 5432','ocupacion':'Estudiante de medicina'},((43,255,136),(0,240,255))),
@@ -45,6 +45,6 @@ rels=[('Laura Méndez Ríos','Roberto Méndez','es esposo(a) de'),('Laura Ménde
  ('Carlos Ortega','Sofía Méndez','es amigo(a) de'),('Ana Torres','Carlos Ortega','es pareja de'),('Martín Ruiz','Ana Torres','trabaja con'),
  ('Roberto Méndez','Jetta gris','maneja'),('Laura Méndez Ríos','CR-V blanca','es dueño(a) de'),('Diego Méndez','Moto Italika','maneja'),('Firulais','Laura Méndez Ríos','es mascota de')]
 for a,b,l in rels: call('POST','/api/relations',{'from_id':ids[a],'to_id':ids[b],'label':l})
-for t,b,k,dt in [('Cumpleaños 60','Fiesta en casa, le regalamos un reloj.','evento','2022-11-28'),('Cita cardiólogo','Dr. Paredes. Todo estable, seguir con Losartán.','cita médica','2026-09-15'),('Idea de regalo','Le gustaría una cafetera italiana.','regalo','2026-10-30')]:
+for t,b,k,dt in [('Cumpleaños 60','Fiesta en casa, le regalamos un reloj.','Historia','2022-11-28'),('','Hipertensión controlada. Toma Losartán 50 mg.','Salud',''),('Cita cardiólogo','Dr. Paredes. Todo estable.','Salud','2026-09-15'),('Idea de regalo','Le gustaría una cafetera italiana.','Regalos','2026-10-30'),('','Le encanta el café de olla y odia el cilantro.','Gustos','')]:
     call('POST',f"/api/entities/{ids['Laura Méndez Ríos']}/events",{'date':dt,'kind':k,'title':t,'body':b})
 print(json.dumps(ids))

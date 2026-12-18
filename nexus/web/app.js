@@ -161,7 +161,7 @@ const S = {
 
 async function loadAll() {
   const d = await api('GET', '/api/all');
-  S.types = d.types; S.entities = d.entities; S.relations = d.relations;
+  S.types = d.types; S.entities = d.entities; S.relations = d.relations; S.cats = d.note_categories || [];
   S.T = new Map(S.types.map(t => [t.id, t]));
   S.E = new Map(S.entities.map(e => [e.id, e]));
   S.types.forEach(t => { if (!t.schema || !Array.isArray(t.schema.sections)) t.schema = { sections: [] }; });
@@ -345,8 +345,8 @@ function searchBox() {
     if (evs.length) res.append(h('div', { class: 'grp' }, 'En notas y eventos'));
     evs.forEach(x => {
       const e = S.E.get(x.entity_id); if (!e) return;
-      items.push({ id: e.id, tab: 'timeline' });
-      res.append(h('div', { class: 'res', onmousedown: ev => { ev.preventDefault(); go({ id: e.id, tab: 'timeline' }); } },
+      items.push({ id: e.id, tab: 'notas' });
+      res.append(h('div', { class: 'res', onmousedown: ev => { ev.preventDefault(); go({ id: e.id, tab: 'notas' }); } },
         avatar(e), h('div', null, h('div', { class: 't' }, e.name + ' · ' + (x.title || fmtDate(x.date))), h('div', { class: 's' }, x.snippet))));
     });
     if (!items.length) res.append(h('div', { class: 'empty-res' }, 'Sin resultados'));
@@ -709,7 +709,7 @@ function dossierTabs(e, det) {
   const tabs = [
     ...t.schema.sections.map(s => ({ id: 's:' + s.id, label: s.label, n: (s.fields || []).filter(f => hasVal(e.data[f.key])).length, render: () => sectionView(e, s) })),
     ...(extra.length ? [{ id: 'extra', label: 'Otros datos', n: extra.length, render: () => extraView(extra) }] : []),
-    { id: 'timeline', label: 'Línea de tiempo', n: det.events.length, render: () => timelineView(e, det.events) },
+    { id: 'notas', label: 'Notas', n: det.events.length, render: () => notesView(e, det.events) },
     { id: 'files', label: 'Archivos', n: det.files.length, render: () => filesView(e, det.files) },
   ];
   const key = 'nx.tab';
@@ -726,7 +726,7 @@ function dossierTabs(e, det) {
   return h('section', { class: 'panel cut' }, h('span', { class: 'corner tl' }), h('span', { class: 'corner br' }), bar, body);
 }
 
-const ALERT_KEYS = new Set(['alergias', 'padecimientos', 'tipo_sangre']);
+const ALERT_KEYS = new Set(['alergias', 'tipo_sangre']);
 function sectionView(e, s) {
   const fl = (s.fields || []).filter(f => hasVal(e.data[f.key]));
   if (!fl.length) return h('div', { class: 'nodata' }, 'Sin datos en esta sección. ',
@@ -820,46 +820,101 @@ async function deleteEntity(e) {
   try { await api('DELETE', '/api/entities/' + e.id); toast('Movido a la papelera'); await loadAll(); location.hash = '#/lista'; } catch (er) { fail(er); }
 }
 
-/* ---------- línea de tiempo ---------- */
+/* ---------- notas ---------- */
 
-const KINDS = ['nota', 'evento', 'cita médica', 'llamada', 'regalo', 'viaje', 'logro', 'otro'];
+const catColor = name => (S.cats.find(c => c.name === name) || {}).color || '#8a9bb0';
+const catBadge = name => h('span', { class: 'kd', style: { '--c': catColor(name) } }, name);
 
-function eventForm(ev, onSave) {
-  const date = h('input', { type: 'date', value: ev.date || today() });
-  const kind = h('input', { type: 'text', value: ev.kind || 'nota', list: 'nx-kinds' });
-  const title = h('input', { type: 'text', value: ev.title || '', placeholder: 'Título' });
-  const body = h('textarea', { value: ev.body || '', placeholder: 'Detalles…' });
-  return h('form', { class: 'form', onsubmit: e => { e.preventDefault(); onSave({ date: date.value, kind: kind.value.trim() || 'nota', title: title.value.trim(), body: body.value.trim() }); } },
-    h('datalist', { id: 'nx-kinds' }, KINDS.map(k => h('option', { value: k }))),
-    h('label', { class: 'f' }, h('span', null, 'Fecha'), date),
-    h('label', { class: 'f' }, h('span', null, 'Tipo'), kind),
-    h('label', { class: 'f wide' }, h('span', null, 'Título'), title),
-    h('label', { class: 'f wide' }, h('span', null, 'Descripción'), body),
+function noteForm(ev, onSave) {
+  const names = S.cats.map(c => c.name);
+  let cur = ev.kind && ev.kind !== '' ? ev.kind : (sessionStorage.getItem('nx.notecat') || names[0] || 'General');
+  if (!names.includes(cur)) names.push(cur);
+  const pick = h('div', { class: 'catpick' });
+  const drawPick = () => pick.replaceChildren(...names.map(n => h('button', {
+    type: 'button', class: 'chip' + (n === cur ? ' on' : ''), style: { '--c': catColor(n) }, onclick: () => { cur = n; drawPick(); }
+  }, n)));
+  drawPick();
+  const date = h('input', { type: 'date', value: ev.date || '' });
+  const title = h('input', { type: 'text', value: ev.title || '', placeholder: 'Opcional' });
+  const body = h('textarea', { value: ev.body || '', placeholder: 'Escribe la nota…', rows: 6 });
+  setTimeout(() => body.focus(), 50);
+  return h('form', { class: 'form', onsubmit: e => { e.preventDefault(); onSave({ date: date.value, kind: cur, title: title.value.trim(), body: body.value.trim() }); } },
+    h('div', { class: 'f wide' }, h('span', null, 'Categoría'), pick),
+    h('label', { class: 'f wide' }, h('span', null, 'Nota'), body),
+    h('label', { class: 'f' }, h('span', null, 'Título'), title),
+    h('label', { class: 'f' }, h('span', null, 'Fecha (opcional)'), date),
     h('div', { class: 'wide', style: { display: 'flex', 'justify-content': 'flex-end', gap: '10px' } }, h('button', { class: 'btn solid', type: 'submit' }, 'Guardar')));
 }
 
-function timelineView(e, events) {
+function notesView(e, events) {
   const add = () => {
-    const close = modal('Nuevo registro en la línea de tiempo', eventForm({}, async v => {
-      try { await api('POST', `/api/entities/${e.id}/events`, v); close(); toast('Agregado'); route(); } catch (er) { fail(er); }
+    const close = modal('Nueva nota', noteForm({ kind: filter }, async v => {
+      try { await api('POST', `/api/entities/${e.id}/events`, v); sessionStorage.setItem('nx.notecat', v.kind); close(); toast('Nota guardada'); route(); } catch (er) { fail(er); }
     }));
   };
-  return h('div', null,
-    h('div', { style: { display: 'flex', 'justify-content': 'space-between', 'align-items': 'center', gap: '10px' } },
-      h('span', { class: 'muted' }, 'Notas, citas, regalos, viajes y momentos importantes.'),
-      h('button', { class: 'btn sm solid', onclick: add }, ic('plus'), 'Agregar')),
-    events.length ? h('div', { class: 'tl' }, events.map(ev => h('div', { class: 'ev cut' },
+  const counts = new Map();
+  events.forEach(ev => counts.set(ev.kind, (counts.get(ev.kind) || 0) + 1));
+  const order = [...S.cats.map(c => c.name).filter(n => counts.has(n)), ...[...counts.keys()].filter(n => !S.cats.some(c => c.name === n))];
+  let filter = sessionStorage.getItem('nx.notefilter') || '';
+  if (filter && !counts.has(filter)) filter = '';
+  const list = h('div', { class: 'notes' });
+  const chips = h('div', { class: 'chips' });
+  const draw = () => {
+    chips.replaceChildren(
+      h('button', { class: 'chip' + (filter ? '' : ' on'), onclick: () => { filter = ''; sessionStorage.removeItem('nx.notefilter'); draw(); } }, 'Todas ', h('span', { class: 'n' }, events.length)),
+      ...order.map(n => h('button', { class: 'chip' + (filter === n ? ' on' : ''), style: { '--c': catColor(n) }, onclick: () => { filter = n; sessionStorage.setItem('nx.notefilter', n); draw(); } }, n + ' ', h('span', { class: 'n' }, counts.get(n)))));
+    const shown = events.filter(ev => !filter || ev.kind === filter);
+    list.replaceChildren(...shown.map(ev => h('div', { class: 'note cut', style: { '--c': catColor(ev.kind) } },
       h('div', { class: 'h' },
-        h('span', { class: 'dt' }, fmtDate(ev.date) || 'SIN FECHA'), h('span', { class: 'kd' }, ev.kind),
-        h('span', { class: 'tt' }, ev.title),
+        catBadge(ev.kind),
+        ev.title ? h('span', { class: 'tt' }, ev.title) : h('span', { class: 'tt' }),
+        ev.date ? h('span', { class: 'dt' }, fmtDate(ev.date)) : null,
         h('button', {
           class: 'ibtn', title: 'Editar', onclick: () => {
-            const close = modal('Editar', eventForm(ev, async v => { try { await api('PUT', '/api/events/' + ev.id, v); close(); route(); } catch (er) { fail(er); } }));
+            const close = modal('Editar nota', noteForm(ev, async v => { try { await api('PUT', '/api/events/' + ev.id, v); close(); route(); } catch (er) { fail(er); } }));
           }
         }, ic('edit')),
-        h('button', { class: 'ibtn danger', title: 'Borrar', onclick: async () => { if (await confirmDlg('Borrar', '¿Borrar este registro de la línea de tiempo?')) { try { await api('DELETE', '/api/events/' + ev.id); route(); } catch (er) { fail(er); } } } }, ic('trash'))),
-      ev.body ? h('div', { class: 'bd' }, ev.body) : null)))
-      : h('div', { class: 'nodata', style: { 'margin-top': '16px' } }, 'Todavía no hay nada en la línea de tiempo.'));
+        h('button', { class: 'ibtn danger', title: 'Borrar', onclick: async () => { if (await confirmDlg('Borrar', '¿Borrar esta nota?')) { try { await api('DELETE', '/api/events/' + ev.id); route(); } catch (er) { fail(er); } } } }, ic('trash'))),
+      ev.body ? h('div', { class: 'bd' }, ev.body) : null)));
+  };
+  draw();
+  return h('div', null,
+    h('div', { class: 'notesbar' }, chips, h('button', { class: 'btn sm solid', onclick: add }, ic('plus'), 'Nota')),
+    events.length ? list : h('div', { class: 'nodata', style: { 'margin-top': '16px' } }, 'Todavía no hay notas. Usa las categorías para separarlas: salud, gustos, regalos…'));
+}
+
+function noteCategoriesPanel() {
+  let rows = S.cats.map(c => ({ orig: c.name, name: c.name, color: c.color, count: c.count, gone: false, to: '' }));
+  const box = h('div', { class: 'catlist' });
+  const live = () => rows.filter(r => !r.gone);
+  const draw = () => box.replaceChildren(...rows.filter(r => !r.gone).map(r => h('div', { class: 'catrow' },
+    h('input', { type: 'color', value: r.color, oninput: ev => { r.color = ev.target.value; } }),
+    h('input', { type: 'text', value: r.name, oninput: ev => { r.name = ev.target.value; } }),
+    h('span', { class: 'muted' }, r.count ? `${r.count} nota${r.count === 1 ? '' : 's'}` : 'sin notas'),
+    h('button', {
+      class: 'ibtn danger', title: 'Quitar', onclick: async () => {
+        if (live().length <= 1) { toast('Debe quedar al menos una categoría'); return; }
+        const others = live().filter(x => x !== r);
+        if (r.count && !await confirmDlg('Quitar categoría', `Sus ${r.count} notas pasarán a «${others[0].name.trim() || 'la primera categoría'}». No se borra ninguna nota.`, 'Quitar')) return;
+        r.gone = true; r.to = others[0]; draw();
+      }
+    }, ic('trash')))),
+    h('button', { class: 'btn sm', onclick: () => { rows.push({ orig: '', name: '', color: '#00f0ff', count: 0, gone: false, to: '' }); draw(); box.querySelector('.catrow:last-of-type input[type=text]')?.focus(); } }, ic('plus'), 'Categoría'));
+  draw();
+  const save = async () => {
+    const cats = live().map(r => ({ name: r.name.trim(), color: r.color })).filter(c => c.name);
+    const renames = {};
+    rows.forEach(r => {
+      if (!r.orig) return;
+      const target = r.gone ? r.to.name.trim() : r.name.trim();
+      if (target && target !== r.orig) renames[r.orig] = target;
+    });
+    try { await api('PUT', '/api/note-categories', { categories: cats, renames }); toast('Categorías guardadas'); await loadAll(); route(); } catch (er) { fail(er); }
+  };
+  return h('section', { class: 'panel cut' }, h('span', { class: 'corner tl' }), h('span', { class: 'corner br' }),
+    h('div', { class: 'ph' }, h('h2', null, 'Categorías de notas'), h('button', { class: 'btn sm solid', onclick: save }, 'Guardar')),
+    h('p', { class: 'muted', style: { 'margin-top': 0 } }, 'Para separar las notas de cada expediente. Si renombras una, sus notas se renombran también.'),
+    box);
 }
 
 /* ---------- archivos ---------- */
@@ -1056,6 +1111,8 @@ async function viewSettings() {
       h('section', { class: 'panel cut full' },
         h('div', { class: 'ph' }, h('h2', null, 'Importar contactos'), h('button', { class: 'btn sm solid', onclick: () => importDlg() }, ic('download'), 'Importar')),
         h('p', { class: 'muted', style: { margin: 0 } }, 'Trae tus contactos de Google Contactos, iPhone u Outlook (archivo .vcf o .csv), con fotos, cumpleaños y etiquetas. Detecta duplicados.')),
+
+      noteCategoriesPanel(),
 
       h('section', { class: 'panel cut' },
         h('div', { class: 'ph' }, h('h2', null, 'Acceso desde el celular')),

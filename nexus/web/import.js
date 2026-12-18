@@ -332,7 +332,7 @@ function importDlg() {
             id = (await api('POST', '/api/entities', { type_id: type.id, name: rec.name, tags, data: rec.data })).id;
             st.created++;
           }
-          if (rec.note) await api('POST', `/api/entities/${id}/events`, { date: day, kind: 'nota', title: 'Importado de contactos', body: rec.note });
+          if (rec.note) await api('POST', `/api/entities/${id}/events`, { date: day, kind: 'General', title: 'Importado de contactos', body: rec.note });
           if (rec.photo && !hadPhoto) {
             if (rec.photo.b64) {
               try {

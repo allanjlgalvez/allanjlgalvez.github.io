@@ -405,7 +405,7 @@ func hMerge(w http.ResponseWriter, r *http.Request) {
 	if len(conflicts) > 0 {
 		body := "Datos de los contactos fusionados que no cabían en los campos:\n" + strings.Join(conflicts, "\n")
 		if _, err := tx.Exec(`INSERT INTO events(entity_id,date,kind,title,body,created) VALUES(?,?,?,?,?,?)`,
-			keep.ID, time.Now().Format("2006-01-02"), "nota", "Contactos fusionados", body, now()); err != nil {
+			keep.ID, time.Now().Format("2006-01-02"), "General", "Contactos fusionados", body, now()); err != nil {
 			serverErr(w, err)
 			return
 		}

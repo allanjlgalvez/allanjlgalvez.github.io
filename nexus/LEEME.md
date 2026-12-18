@@ -93,7 +93,7 @@ Si el celular no conecta (sobre todo con la PC conectada por **cable Ethernet**)
 |---|---|
 | **Red** | Diagrama de todas tus personas, vehículos y mascotas con sus conexiones. Toca un nodo para ver su ficha rápida y doble clic para abrir su expediente. Abajo eliges la vista: **Red**, **Árbol** (tipo diagrama de flujo) u **Órbita**. Arriba a la izquierda puedes ocultar o mostrar cada tipo. |
 | **Registros** | Tarjetas filtrables por tipo y por etiqueta. |
-| **Expediente** | Ficha completa de una persona o cosa: foto, mapa de conexiones (toca un nodo para saltar a esa ficha), pestañas por sección (General, Contacto, Médico, Gustos…), línea de tiempo y archivos. |
+| **Expediente** | Ficha completa de una persona o cosa: foto, mapa de conexiones (toca un nodo para saltar a esa ficha), pestañas por sección (General, Contacto, Emergencia, Gustos…), **Notas** y archivos. |
 | **Buscar** (`Ctrl + K`) | Busca en nombres, etiquetas, cualquier dato (placas, teléfono, alergias…) y dentro de las notas. |
 | **Sistema** | Tipos de registro y campos, acceso desde el celular, respaldo, contraseña. |
 
@@ -103,6 +103,13 @@ Si el celular no conecta (sobre todo con la PC conectada por **cable Ethernet**)
 - **Archivos:** arrastra fotos, PDF, INE, tarjeta de circulación, recetas o
   estudios médicos a la pestaña **Archivos**. Cualquier foto se puede usar como
   foto de perfil.
+- **Notas:** en la pestaña **Notas** de cada expediente escribes lo que quieras
+  recordar y eliges una categoría (General, Salud, Gustos, Regalos, Historia…).
+  Arriba filtras por categoría; la fecha es opcional. Las categorías se cambian
+  en **Sistema → Categorías de notas** (nombre y color); si quitas una, sus notas
+  pasan a otra, no se borran.
+- **Emergencia:** la ficha solo guarda tipo de sangre, alergias y contacto de
+  emergencia. Lo demás de salud va como nota en la categoría *Salud*.
 - **Cumpleaños:** la pantalla **Red** muestra los cumpleaños de los próximos 45
   días, tomados del campo *Fecha de nacimiento*.
 
@@ -229,7 +236,8 @@ GOOS=linux GOARCH=arm64 go build -o nexus-pi .        # Raspberry Pi 64 bits
 |---|---|
 | `main.go` | Arranque, configuración, red local |
 | `db.go` | Esquema SQLite, migraciones, tipos y campos iniciales |
-| `api.go` | API REST (registros, conexiones, línea de tiempo, archivos) |
+| `api.go` | API REST (registros, conexiones, notas, archivos) |
+| `notes.go` | Categorías de notas y migración de la sección Médico |
 | `auth.go` | Contraseña (bcrypt), sesiones, límite de intentos |
 | `cleaner.go` | Depurador: papelera, verificación, fusión de duplicados, exportación CSV/JSON |
 | `importer.go` | Descarga de fotos de contactos importados |
