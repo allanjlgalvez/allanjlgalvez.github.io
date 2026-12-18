@@ -147,7 +147,10 @@ para regenerar `rsrc_windows_amd64.syso` (se compila solo en Windows/amd64).
    `1.1.<run>`, vía `-ldflags -X main.version`) y lo sube a la versión de GitHub
    `nexus-latest` junto con `LEEME.md`, `actualizar.bat` y `version.txt`.
 3. Allan da doble clic en `D:\Nexus\actualizar.bat`. Su Windows 11 tiene **Control inteligente
-   de aplicaciones** activo y bloquea el `nexus.exe` descargado (sin firma), así que el
+   de aplicaciones** (Smart App Control) activo: decide por archivo, con un modelo de reputación,
+   si deja correr un `.exe` sin firma. Algunas compilaciones pasan y otras no (da igual si se
+   descargan o se compilan en la PC). El actualizador prueba `nexus.nuevo.exe -h` y, si Windows
+   lo bloquea, conserva el `nexus.exe` actual. La solución de fondo es firmar el `.exe`. El
    actualizador hace `git fetch` de la rama (en `D:\Nexus\codigo` si existe, si no en
    `D:\Nexus\.fuente`), extrae `nexus/` con `git archive FETCH_HEAD` a una carpeta temporal
    (no toca el árbol de trabajo) y compila con Go; la versión la toma de `version.txt` del

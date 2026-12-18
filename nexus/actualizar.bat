@@ -38,7 +38,7 @@ set "VER=local"
 if exist version.nuevo del version.nuevo
 curl -fsL -o version.nuevo "%URL%/version.txt"
 if exist version.nuevo set /p VER=<version.nuevo
-if exist nexus.nuevo del nexus.nuevo
+if exist nexus.nuevo.exe del nexus.nuevo.exe
 
 if not defined GO goto :sin_go
 if not defined GIT goto :sin_go
@@ -58,10 +58,10 @@ mkdir "%TMPB%"
 if not exist "%TMPB%\nexus\go.mod" goto :fallo_compilar
 pushd "%TMPB%\nexus"
 set "CGO_ENABLED=0"
-"%GO%" build -trimpath -ldflags "-s -w -X main.version=%VER%" -o "%~dp0nexus.nuevo" .
+"%GO%" build -trimpath -ldflags "-s -w -X main.version=%VER%" -o "%~dp0nexus.nuevo.exe" .
 popd
 rmdir /s /q "%TMPB%" >nul 2>nul
-if not exist nexus.nuevo goto :fallo_compilar
+if not exist nexus.nuevo.exe goto :fallo_compilar
 goto :instalar
 
 :sin_go
@@ -81,12 +81,16 @@ echo.
 
 :descargar
 echo   Descargando la ultima version...
-curl -fL --progress-bar -o nexus.nuevo "%URL%/nexus.exe"
+curl -fL --progress-bar -o nexus.nuevo.exe "%URL%/nexus.exe"
 if errorlevel 1 goto :error
 
 :instalar
+rem Windows 11 (Control inteligente de aplicaciones) decide archivo por archivo si deja
+rem abrir un programa sin firma. Si la version nueva no arranca, se conserva la actual.
+nexus.nuevo.exe -h >nul 2>nul
+if errorlevel 1 goto :bloqueado
 if exist nexus.exe move /y nexus.exe nexus.anterior.exe >nul
-move /y nexus.nuevo nexus.exe >nul
+move /y nexus.nuevo.exe nexus.exe >nul
 curl -fsL -o LEEME.md "%URL%/LEEME.md"
 if exist version.nuevo move /y version.nuevo version.txt >nul
 echo.
@@ -105,10 +109,21 @@ if exist actualizar.nuevo start "" /min cmd /c "timeout /t 2 /nobreak >nul & mov
 timeout /t 3 >nul
 exit /b 0
 
+:bloqueado
+del nexus.nuevo.exe >nul 2>nul
+if exist version.nuevo del version.nuevo
+echo.
+echo   Windows bloqueo la version nueva (Control inteligente de aplicaciones).
+echo   NO se cambio nada: sigues con la version que ya tenias.
+echo.
+if exist nexus.exe start "" "%~dp0nexus.exe"
+pause
+exit /b 1
+
 :error
 echo.
 echo   ERROR: no se pudo descargar. Revisa tu conexion a internet.
-if exist nexus.nuevo del nexus.nuevo
+if exist nexus.nuevo.exe del nexus.nuevo.exe
 if exist version.nuevo del version.nuevo
 pause
 exit /b 1

@@ -22,11 +22,11 @@ como un diagrama interactivo.
    `winget install GoLang.Go Git.Git`
 3. Pon en `D:\Nexus` el archivo **`actualizar.bat`** y dale doble clic. Baja el
    código, compila `nexus.exe` en tu PC (unos segundos) y abre NEXUS.
-   - Se compila en tu PC porque Windows 11, con **Control inteligente de
-     aplicaciones** activado, bloquea los programas descargados sin firma
-     digital, pero no los que se compilan en la propia PC. Si no tienes Go o
-     Git, `actualizar.bat` descarga el programa ya compilado (y Windows podría
-     bloquearlo).
+   - Si Windows 11 tiene **Control inteligente de aplicaciones** activado,
+     puede bloquear `nexus.exe` porque no tiene firma digital. Lo decide
+     archivo por archivo, así que una versión puede abrir y la siguiente no.
+     Por eso `actualizar.bat` prueba la versión nueva antes de instalarla: si
+     Windows la bloquea, **no cambia nada** y sigues con la que ya tenías.
    - Windows SmartScreen puede advertir que es una app desconocida, porque no
      está firmada. Elige **Más información → Ejecutar de todas formas**.
    - El Firewall de Windows preguntará si permites el acceso a la red. Marca
