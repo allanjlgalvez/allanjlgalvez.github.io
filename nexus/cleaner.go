@@ -375,6 +375,7 @@ func hMerge(w http.ResponseWriter, r *http.Request) {
 			"UPDATE relations SET to_id=? WHERE to_id=?",
 			"UPDATE events SET entity_id=? WHERE entity_id=?",
 			"UPDATE files SET entity_id=? WHERE entity_id=?",
+			"INSERT OR IGNORE INTO entity_circles(entity_id,circle_id) SELECT ?, circle_id FROM entity_circles WHERE entity_id=?",
 		} {
 			if _, err := tx.Exec(q, keep.ID, dup.ID); err != nil {
 				serverErr(w, err)
@@ -588,6 +589,7 @@ func hExportJSON(w http.ResponseWriter, r *http.Request) {
 		Type     string          `json:"type"`
 		Name     string          `json:"name"`
 		Tags     json.RawMessage `json:"tags"`
+		Circles  []string        `json:"circulos"`
 		Data     json.RawMessage `json:"data"`
 		Verified string          `json:"verified,omitempty"`
 		Created  string          `json:"created"`
@@ -606,11 +608,22 @@ func hExportJSON(w http.ResponseWriter, r *http.Request) {
 		}
 		trows.Close()
 	}
+	circleNames := map[int64]string{}
+	if cs, err := loadCircles(db); err == nil {
+		for _, c := range cs {
+			circleNames[c.ID] = c.Name
+		}
+	}
+	member, _ := circleMembership(db)
 	out := []entOut{}
 	active := map[int64]bool{}
 	for _, e := range ents {
 		active[e.ID] = true
 		o := entOut{ID: e.ID, Type: typeNames[e.TypeID], Name: e.Name, Tags: e.Tags, Data: e.Data, Verified: e.Verified, Created: e.Created, Updated: e.Updated, Events: []evOut{}, Files: []string{}}
+		o.Circles = []string{}
+		for _, c := range member[e.ID] {
+			o.Circles = append(o.Circles, circleNames[c])
+		}
 		erows, err := db.Query("SELECT date,kind,title,body FROM events WHERE entity_id=? ORDER BY date,id", e.ID)
 		if err == nil {
 			for erows.Next() {

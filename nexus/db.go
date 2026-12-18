@@ -95,6 +95,23 @@ UPDATE events SET kind='General' WHERE kind IN ('nota','');
 UPDATE events SET kind='Salud' WHERE kind='cita médica';
 UPDATE events SET kind='Regalos' WHERE kind='regalo';
 `,
+	// v4: círculos (Trabajo, Familia…) — lista cerrada, un contacto puede estar en varios
+	`
+CREATE TABLE circles (
+  id    INTEGER PRIMARY KEY,
+  name  TEXT NOT NULL,
+  color TEXT NOT NULL DEFAULT '#00f0ff',
+  sort  INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE entity_circles (
+  entity_id INTEGER NOT NULL REFERENCES entities(id) ON DELETE CASCADE,
+  circle_id INTEGER NOT NULL REFERENCES circles(id) ON DELETE CASCADE,
+  PRIMARY KEY (entity_id, circle_id)
+) WITHOUT ROWID;
+CREATE INDEX entity_circles_circle ON entity_circles(circle_id);
+INSERT INTO circles(name,color,sort) VALUES
+  ('Familia','#ff2a6d',1), ('Amigos','#00f0ff',2), ('Trabajo','#f99e1a',3), ('Juegos','#2bff88',4);
+`,
 }
 
 // migrationSteps corre código Go después del SQL de una migración (índice base 0).

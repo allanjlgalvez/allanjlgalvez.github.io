@@ -108,6 +108,17 @@ Si el celular no conecta (sobre todo con la PC conectada por **cable Ethernet**)
   Arriba filtras por categoría; la fecha es opcional. Las categorías se cambian
   en **Sistema → Categorías de notas** (nombre y color); si quitas una, sus notas
   pasan a otra, no se borran.
+- **Círculos:** agrupa a la gente que no se mezcla (Familia, Amigos, Trabajo,
+  Juegos, Tibia…). Un contacto puede estar en varios. Se eligen de una lista,
+  no se escriben, así que no hay «Judío» y «judios» por separado: al crear uno
+  nuevo, NEXUS avisa si ya existe uno igual o parecido.
+  - En el expediente toca **+ Círculo** (o el lápiz junto a sus círculos).
+  - En **Registros** filtra por círculo (incluido **Sin círculo**) y usa
+    **Seleccionar** para marcar a varios y **Agregar a círculo** de una vez.
+  - En **Red** elige un círculo arriba para ver solo a esa gente y sus conexiones.
+  - Si estás viendo un círculo y creas un contacto con **+ Nuevo**, entra a ese círculo.
+  - En **Sistema → Círculos** cambias nombre y color, borras (los contactos no
+    se borran) o **fusionas** dos círculos que son lo mismo.
 - **Emergencia:** la ficha solo guarda tipo de sangre, alergias y contacto de
   emergencia. Lo demás de salud va como nota en la categoría *Salud*.
 - **Cumpleaños:** la pantalla **Red** muestra los cumpleaños de los próximos 45
@@ -238,11 +249,12 @@ GOOS=linux GOARCH=arm64 go build -o nexus-pi .        # Raspberry Pi 64 bits
 | `db.go` | Esquema SQLite, migraciones, tipos y campos iniciales |
 | `api.go` | API REST (registros, conexiones, notas, archivos) |
 | `notes.go` | Categorías de notas y migración de la sección Médico |
+| `circles.go` | Círculos: crear, renombrar, fusionar, asignar en grupo |
 | `auth.go` | Contraseña (bcrypt), sesiones, límite de intentos |
 | `cleaner.go` | Depurador: papelera, verificación, fusión de duplicados, exportación CSV/JSON |
 | `importer.go` | Descarga de fotos de contactos importados |
 | `backup.go` | Respaldos cifrados (scrypt + AES-256-GCM) y restauración |
-| `web/` | Interfaz: `index.html`, `app.css`, `app.js`, `import.js` (importador), `cleaner.js` (depurador), Cytoscape.js y fuentes |
+| `web/` | Interfaz: `index.html`, `app.css`, `app.js`, `import.js` (importador), `circles.js` (círculos), `cleaner.js` (depurador), Cytoscape.js y fuentes |
 | `actualizar.bat` | Instalador / actualizador para Windows |
 | `../.github/workflows/nexus.yml` | Compila y publica `nexus.exe` en GitHub con cada cambio |
 

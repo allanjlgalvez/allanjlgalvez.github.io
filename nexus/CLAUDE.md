@@ -38,8 +38,9 @@ D:\Nexus\
         ├── backup.go      respaldo .nexus (scrypt + AES-256-GCM por bloques) y -restaurar
         ├── importer.go    descarga de fotos de Google (solo *.googleusercontent.com / *.ggpht.com)
         ├── cleaner.go     depurador: papelera, verificar, fusionar duplicados, exportar CSV de Google y JSON
+        ├── circles.go     círculos: lista cerrada, renombrar, fusionar, asignar en grupo
         ├── console_windows.go  consola UTF-8 y título en Windows
-        ├── web\index.html, app.css, app.js, import.js, cleaner.js, vendor\ (cytoscape 3.35, fuentes Rajdhani/Orbitron)
+        ├── web\index.html, app.css, app.js, circles.js, import.js, cleaner.js, vendor\ (cytoscape 3.35, fuentes Rajdhani/Orbitron)
         ├── actualizar.bat (CRLF, sin acentos; crea el acceso directo del escritorio), build.sh, LEEME.md (manual para Allan)
         ├── assets\icon.svg  icono maestro; winres\ (PNGs + winres.json) → rsrc_windows_amd64.syso (icono y versión del .exe)
         ├── web\icons\ + web\manifest.webmanifest  iconos para «Agregar a pantalla de inicio»
@@ -69,6 +70,15 @@ D:\Nexus\
     `direccion`, `empresa`, `ocupacion`, `apodo`, `alergias`/`tipo_sangre` (resaltados).
     La sección `medico` se llama «Emergencia» y solo tiene `tipo_sangre`, `alergias` y
     `contacto_emergencia`; lo demás de salud va en notas «Salud» (migración v3, `notes.go`).
+  - `circles` (`id`, `name`, `color`, `sort`) + `entity_circles` (muchos a muchos, ON DELETE
+    CASCADE), migración v4 con Familia/Amigos/Trabajo/Juegos. Son una **lista cerrada**: no puede
+    haber dos con el mismo `circleKey` (minúsculas, sin acentos ni «s»/«es» final; la versión de
+    `circles.go` y la de `web/circles.js` deben coincidir). `GET /api/all` trae `circles` con su
+    conteo y cada entidad trae `circles: [ids]`. `PUT /api/entities/:id` solo cambia los círculos
+    si el cuerpo trae `circles`. Rutas: `POST|PUT|DELETE /api/circles[/:id]`,
+    `POST /api/circles/:id/merge {into}`, `POST /api/circles/:id/members {ids, remove}`.
+    Al fusionar contactos (`hMerge`) los círculos del duplicado pasan al que se conserva.
+    Las etiquetas (`tags`) siguen existiendo aparte; casi todas vienen de importaciones.
 - **Cambios de esquema**: agregar una cadena nueva al final de `migrations` en
   `db.go`; nunca editar las existentes. Si hace falta código Go, registrarlo en
   `migrationSteps`. Antes de migrar una base con datos se guarda
@@ -81,7 +91,8 @@ D:\Nexus\
   agregan antes que las props, para que `value` de `<select>` funcione); `ic(nombre)`
   da íconos SVG; `api()`, `modal()`, `confirmDlg()`, `toast()`; router por hash:
   `#/red`, `#/lista`, `#/e/:id`, `#/e/:id/editar`, `#/ajustes`, `#/tipo/:id|nuevo`.
-  `import.js` contiene el importador vCard/CSV y `cleaner.js` el Depurador (`#/depurador/<pestaña>`);
+  `import.js` contiene el importador vCard/CSV, `circles.js` los círculos (filtros, selector,
+  selección múltiple en la Lista, panel de Sistema) y `cleaner.js` el Depurador (`#/depurador/<pestaña>`);
   ambos usan las funciones globales de `app.js`. Una vista que agrega atajos de teclado debe
   quitarlos en `S.leave` (lo llama `route()` al cambiar de pantalla).
 - **Depurador**: el análisis (duplicados por teléfono normalizado a 10 dígitos, correo y nombres
@@ -141,7 +152,7 @@ para regenerar `rsrc_windows_amd64.syso` (se compila solo en Windows/amd64).
 
 Hecho: red (vistas Red/Árbol/Órbita, filtros por tipo, cumpleaños próximos),
 expedientes con pestañas por sección, mapa de conexiones navegable, edición,
-etiquetas, notas por categoría, archivos con galería y foto de perfil, búsqueda
+etiquetas, círculos, notas por categoría, archivos con galería y foto de perfil, búsqueda
 global (Ctrl+K, incluye notas), editor de tipos y campos, acceso desde el
 celular con QR, cambio de contraseña, respaldo cifrado + restaurar arrastrando
 el `.nexus` sobre el `.exe`, respaldo automático diario, importador de Google

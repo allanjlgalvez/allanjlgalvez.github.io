@@ -420,6 +420,39 @@ a.tab{display:inline-flex;align-items:center;gap:4px;text-shadow:none}
   .tbtn kbd{display:none}
 }
 
+/* ===== Círculos ===== */
+.circs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.circ{--c:var(--cy);display:inline-flex;align-items:center;gap:6px;font:700 12px var(--fx);letter-spacing:.1em;text-transform:uppercase;color:var(--c);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);background:color-mix(in srgb,var(--c) 12%,transparent);padding:4px 10px;cursor:pointer}
+.circ::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.circ.add{--c:var(--mut);border-style:dashed;background:transparent}
+.circ.add::before{display:none}
+.circ svg{width:13px;height:13px}
+.circpick{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.chip.add{border-style:dashed}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.circfl{margin:-6px 0 16px}
+.circfl .kick{margin-right:4px}
+.circwarn{display:none;align-items:center;gap:10px;flex-wrap:wrap;color:var(--yl);font-size:15px;padding:8px 10px;border:1px solid rgba(252,238,10,.35);background:rgba(252,238,10,.06)}
+.circwarn.on{display:flex}
+.circrow{grid-template-columns:44px 1fr auto auto 34px 34px}
+.circrow .btn[hidden]{display:none}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:30px;height:30px;background:var(--c);border:2px solid transparent;cursor:pointer;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
+.sw.on{border-color:#fff;box-shadow:0 0 12px var(--c)}
+.hud.tc{top:16px;left:50%;transform:translateX(-50%);padding:6px}
+.circsel{border-left:4px solid var(--c);min-width:200px;font-weight:700}
+.cdots{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.cdots span{font:700 10px var(--fx);letter-spacing:.1em;text-transform:uppercase;color:var(--c);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);padding:1px 6px}
+.card .pickmark{display:none;position:absolute;top:8px;right:8px;z-index:2;width:28px;height:28px;place-items:center;border:2px solid var(--line2);background:rgba(7,9,13,.8)}
+.card .pickmark svg{width:16px;height:16px;opacity:0}
+.grid.selecting .card .pickmark{display:grid}
+.grid.selecting .card.picked{border-color:var(--cy);box-shadow:0 0 0 2px var(--cy)}
+.grid.selecting .card.picked .pickmark{background:var(--cy);border-color:var(--cy);color:var(--bg)}
+.grid.selecting .card.picked .pickmark svg{opacity:1}
+.btn.on{background:var(--c,var(--cy));color:var(--bg)}
+.selbar{position:sticky;bottom:12px;z-index:20;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px;padding:10px 14px;background:var(--panel2);border:1px solid var(--cy);box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.selbar[hidden]{display:none}
+
 /* ===== Celular ===== */
 @media (max-width:860px){
   :root{--top:54px}
@@ -443,6 +476,11 @@ a.tab{display:inline-flex;align-items:center;gap:4px;text-shadow:none}
   .hud.tl .stat .l{display:none}
   .hud.tl .stat .n{font-size:16px;margin-left:6px}
   .hud.tr{display:none}
+  .hud.tc{left:auto;right:10px;top:10px;transform:none;padding:4px}
+  .circsel{min-width:0;max-width:46vw}
+  .selbar{bottom:70px}
+  .circrow{grid-template-columns:40px 1fr 34px 34px}
+  .circrow>a,.circrow>.btn{grid-column:2}
   .hud.bl{bottom:12px;left:12px}
   .hud.br{bottom:12px;right:12px}
   .seg span{display:none}

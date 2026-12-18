@@ -153,7 +153,7 @@ function confirmDlg(title, text, ok = 'Borrar') {
 /* ================= Estado ================= */
 
 const S = {
-  types: [], entities: [], relations: [],
+  types: [], entities: [], relations: [], circles: [], C: new Map(), cats: [],
   E: new Map(), T: new Map(),
   cys: [], logged: false,
   hidden: new Set(JSON.parse(localStorage.getItem('nx.hidden') || '[]')),
@@ -162,11 +162,13 @@ const S = {
 async function loadAll() {
   const d = await api('GET', '/api/all');
   S.types = d.types; S.entities = d.entities; S.relations = d.relations; S.cats = d.note_categories || [];
+  S.circles = d.circles || []; S.C = new Map(S.circles.map(c => [c.id, c]));
   S.T = new Map(S.types.map(t => [t.id, t]));
   S.E = new Map(S.entities.map(e => [e.id, e]));
   S.types.forEach(t => { if (!t.schema || !Array.isArray(t.schema.sections)) t.schema = { sections: [] }; });
   S.entities.forEach(e => {
     if (!Array.isArray(e.tags)) e.tags = [];
+    if (!Array.isArray(e.circles)) e.circles = [];
     if (!e.data || typeof e.data !== 'object') e.data = {};
   });
 }
@@ -531,7 +533,10 @@ function viewGraph() {
     h('div', { class: 'hud br cut' },
       h('button', { class: 'seg', title: 'Ajustar a pantalla', onclick: () => cy.animate({ fit: { padding: 60 } }, { duration: 400 }) }, ic('fit'), h('span', null, 'Ajustar'))));
 
-  const vis = S.entities.filter(e => !S.hidden.has(e.type_id));
+  let circ = +(localStorage.getItem('nx.circle') || 0);
+  if (circ > 0 && !S.C.has(circ)) circ = 0;
+  viewEl.append(h('div', { class: 'hud tc cut' }, circleSelect(circ, v => { localStorage.setItem('nx.circle', v); route(); })));
+  const vis = S.entities.filter(e => !S.hidden.has(e.type_id) && circleFilterOK(e, circ));
   const ids = new Set(vis.map(e => e.id));
   const els = [...vis.map(e => nodeOf(e)), ...S.relations.filter(r => ids.has(r.from_id) && ids.has(r.to_id)).map(edgeOf)];
   const cy = makeCy(cyEl, els);
@@ -570,6 +575,7 @@ function showPeek(el, e, cy, close) {
       h('div', { class: 'name' }, e.name),
       h('span', { class: 'tbadge', style: { '--c': t.color } }, ic(t.icon), t.name),
       n ? kv : h('p', { class: 'muted' }, 'Sin datos todavía.'),
+      circlesOf(e).length ? h('div', { class: 'circs' }, circlesOf(e).map(c => circleBadge(c))) : null,
       e.tags.length ? h('div', { class: 'tags' }, e.tags.map(x => h('span', { class: 'tag' }, x))) : null,
       rels.length ? h('div', { style: { margin: '12px 0' } },
         h('div', { class: 'kick', style: { 'margin-bottom': '6px' } }, `Conexiones · ${rels.length}`),
@@ -589,14 +595,47 @@ function showPeek(el, e, cy, close) {
 /* ================= Vista: LISTA ================= */
 
 function viewList() {
-  const flt = JSON.parse(sessionStorage.getItem('nx.flt') || '{"t":0,"tag":""}');
+  const flt = { t: 0, tag: '', c: 0, ...JSON.parse(sessionStorage.getItem('nx.flt') || '{}') };
+  if (flt.c > 0 && !S.C.has(flt.c)) flt.c = 0;
   const grid = h('div', { class: 'grid' });
+  // Selección múltiple para asignar círculos en grupo
+  let selecting = false;
+  const picked = new Set();
+  let shown = [];
+  const selBar = h('div', { class: 'selbar cut' });
+  const drawSel = () => {
+    selBar.hidden = !selecting;
+    grid.classList.toggle('selecting', selecting);
+    grid.querySelectorAll('.card').forEach(c => c.classList.toggle('picked', picked.has(+c.dataset.id)));
+    const ids = [...picked];
+    selBar.replaceChildren(
+      h('b', null, `${ids.length} seleccionado${ids.length === 1 ? '' : 's'}`),
+      h('button', { class: 'btn sm', onclick: () => { const all = shown.every(e => picked.has(e.id)); shown.forEach(e => all ? picked.delete(e.id) : picked.add(e.id)); drawSel(); } },
+        shown.length && shown.every(e => picked.has(e.id)) ? 'Ninguno' : `Todos (${shown.length})`),
+      h('div', { class: 'sp' }),
+      h('button', { class: 'btn sm solid', disabled: !ids.length, onclick: () => bulkCircleDlg(ids, false) }, ic('plus'), 'Agregar a círculo'),
+      h('button', { class: 'btn sm mg', disabled: !ids.length, onclick: () => bulkCircleDlg(ids, true) }, 'Quitar de círculo'),
+      h('button', { class: 'ibtn', title: 'Terminar selección', onclick: () => { selecting = false; picked.clear(); selBtn.classList.remove('on'); drawSel(); } }, ic('x')));
+  };
+  const selBtn = h('button', { class: 'btn', onclick: () => { selecting = !selecting; if (!selecting) picked.clear(); selBtn.classList.toggle('on', selecting); drawSel(); } }, ic('check'), 'Seleccionar');
+  grid.addEventListener('click', ev => {
+    if (!selecting) return;
+    const c = ev.target.closest('.card');
+    if (!c) return;
+    ev.preventDefault();
+    const id = +c.dataset.id;
+    picked.has(id) ? picked.delete(id) : picked.add(id);
+    drawSel();
+  });
   const q = h('input', { type: 'search', placeholder: 'Filtrar…', style: { 'max-width': '260px' } });
   const draw = () => {
     sessionStorage.setItem('nx.flt', JSON.stringify(flt));
     const n = norm(q.value);
-    const list = S.entities.filter(e => (!flt.t || e.type_id === flt.t) && (!flt.tag || e.tags.includes(flt.tag)) && (!n || norm(e.name + ' ' + e.tags.join(' ') + ' ' + Object.values(e.data).join(' ')).includes(n)));
+    const list = S.entities.filter(e => (!flt.t || e.type_id === flt.t) && circleFilterOK(e, flt.c) && (!flt.tag || e.tags.includes(flt.tag)) && (!n || norm(e.name + ' ' + e.tags.join(' ') + ' ' + Object.values(e.data).join(' ')).includes(n)));
+    shown = list;
     grid.replaceChildren(...list.map(card));
+    circEl.replaceChildren(circleFilterChips(flt.c, v => { flt.c = v; draw(); }));
+    drawSel();
     if (!list.length) grid.append(h('div', { class: 'nodata', style: { 'grid-column': '1/-1' } }, S.entities.length ? 'Nada coincide con el filtro.' : 'Aún no hay registros. Usa el botón «Nuevo».'));
     chips.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', +c.dataset.t === flt.t));
     tagsEl.querySelectorAll('.tag').forEach(c => c.classList.toggle('on', c.dataset.tag === flt.tag));
@@ -606,25 +645,30 @@ function viewList() {
     h('button', { class: 'chip', dataset: { t: 0 }, onclick: () => { flt.t = 0; draw(); } }, 'Todos', h('span', { class: 'n' }, S.entities.length)),
     S.types.map(t => h('button', { class: 'chip', dataset: { t: t.id }, style: { '--c': t.color }, onclick: () => { flt.t = t.id; draw(); } }, ic(t.icon), t.name, h('span', { class: 'n' }, t.count))),
     h('div', { class: 'sp' }), q);
+  const circEl = h('div');
   const tags = allTags();
   const tagsEl = h('div', { style: { margin: '-8px 0 18px' } }, tags.map(t => h('span', { class: 'tag', dataset: { tag: t }, onclick: () => { flt.tag = flt.tag === t ? '' : t; draw(); } }, t)));
   viewEl.replaceChildren(h('div', { class: 'page' },
     h('div', { style: { display: 'flex', 'align-items': 'end', gap: '12px', 'flex-wrap': 'wrap' } },
       h('div', { style: { flex: 1 } }, h('div', { class: 'kick' }, 'Base de datos'), h('h1', null, 'Registros')),
+      selBtn,
       h('button', { class: 'btn', onclick: () => importDlg() }, ic('download'), 'Importar contactos')),
-    chips, tags.length ? tagsEl : '', grid));
+    chips, circEl, tags.length ? tagsEl : '', grid, selBar));
   draw();
 }
 
 function card(e) {
   const t = typeOf(e);
   const u = photoURL(e);
-  return h('a', { class: 'card cut', href: '#/e/' + e.id, style: { '--c': t.color } },
+  const cs = circlesOf(e);
+  return h('a', { class: 'card cut', href: '#/e/' + e.id, dataset: { id: e.id }, style: { '--c': t.color } },
+    h('span', { class: 'pickmark' }, ic('check')),
     h('div', { class: 'img', style: u ? { 'background-image': `url("${u}")` } : {} }, u ? null : ic(t.icon)),
     h('div', { class: 'b' },
       h('span', { class: 'tbadge', style: { '--c': t.color } }, ic(t.icon), t.name),
       h('div', { class: 'nm' }, e.name),
-      h('div', { class: 'sub' }, summary(e) || '—')));
+      h('div', { class: 'sub' }, summary(e) || '—'),
+      cs.length ? h('div', { class: 'cdots' }, cs.map(c => h('span', { style: { '--c': c.color } }, c.name))) : null));
 }
 
 /* ================= Vista: EXPEDIENTE ================= */
@@ -648,6 +692,9 @@ async function viewEntity(id, editing) {
     h('div', { style: { 'margin-top': '14px' } }, h('span', { class: 'tbadge', style: { '--c': t.color } }, ic(t.icon), t.name)),
     h('div', { class: 'nm' }, e.name),
     summary(e) ? h('div', { class: 'muted' }, summary(e)) : null,
+    h('div', { class: 'circs' },
+      circlesOf(e).map(c => circleBadge(c, { title: 'Ver este círculo', onclick: () => { setListCircle(c.id); location.hash = '#/lista'; } })),
+      h('button', { class: 'circ add', title: 'Agregar o quitar círculos', onclick: () => entityCirclesDlg(e) }, ic(circlesOf(e).length ? 'edit' : 'plus'), circlesOf(e).length ? '' : 'Círculo')),
     e.tags.length ? h('div', { class: 'tags' }, e.tags.map(x => h('span', { class: 'tag', onclick: () => { sessionStorage.setItem('nx.flt', JSON.stringify({ t: 0, tag: x })); location.hash = '#/lista'; } }, x))) : null,
     h('div', { class: 'acts' },
       h('button', { class: 'btn solid', onclick: () => location.hash = `#/e/${id}/editar` }, ic('edit'), 'Editar'),
@@ -777,6 +824,7 @@ function editForm(e) {
   const type = h('select', { value: String(e.type_id) }, S.types.map(x => h('option', { value: String(x.id) }, x.name)));
   type.value = String(e.type_id);
   const tags = tagsInput(e.tags);
+  const circSel = new Set(e.circles);
   const inputs = [];
   const form = h('form', {
     class: 'form', onsubmit: async ev => {
@@ -788,7 +836,7 @@ function editForm(e) {
         if (hasVal(v)) data[f.key] = v; else delete data[f.key];
       });
       try {
-        await api('PUT', '/api/entities/' + e.id, { type_id: +type.value, name: name.value, tags: tags.read(), data });
+        await api('PUT', '/api/entities/' + e.id, { type_id: +type.value, name: name.value, tags: tags.read(), data, circles: [...circSel] });
         toast('Guardado');
         await loadAll();
         location.hash = '#/e/' + e.id;
@@ -797,6 +845,7 @@ function editForm(e) {
   },
     h('label', { class: 'f wide' }, h('span', null, 'Nombre'), name),
     h('label', { class: 'f' }, h('span', null, 'Tipo de registro'), type),
+    h('div', { class: 'f wide' }, h('span', null, 'Círculos'), circlePicker(circSel)),
     tags,
     t.schema.sections.map(s => [
       h('div', { class: 'sec-title' }, h('h2', null, s.label)),
@@ -1058,15 +1107,20 @@ function newEntityDlg() {
     type: 'button', class: 'tpick' + (t.id === sel ? ' on' : ''), style: { '--c': t.color }, dataset: { id: t.id },
     onclick: ev => { sel = t.id; picks.querySelectorAll('.tpick').forEach(b => b.classList.toggle('on', +b.dataset.id === sel)); name.focus(); }
   }, ic(t.icon), t.name)));
+  // Si estás viendo un círculo (en Lista o en la Red), el nuevo contacto entra a ese círculo.
+  const onList = location.hash.startsWith('#/lista');
+  const curC = onList ? +(JSON.parse(sessionStorage.getItem('nx.flt') || '{}').c || 0) : +(localStorage.getItem('nx.circle') || 0);
+  const circSel = new Set(S.C.has(curC) ? [curC] : []);
   const close = modal('Nuevo registro', h('form', {
     onsubmit: async ev => {
       ev.preventDefault();
       try {
-        const r = await api('POST', '/api/entities', { type_id: sel, name: name.value, tags: [], data: {} });
+        const r = await api('POST', '/api/entities', { type_id: sel, name: name.value, tags: [], data: {}, circles: [...circSel] });
         close(); await loadAll(); location.hash = `#/e/${r.id}/editar`;
       } catch (er) { fail(er); }
     }
   }, picks, h('label', { class: 'f' }, h('span', null, 'Nombre'), name),
+    S.circles.length ? h('div', { class: 'f', style: { 'margin-top': '12px' } }, h('span', null, 'Círculos'), circlePicker(circSel)) : null,
     h('div', { class: 'acts' }, h('button', { class: 'btn solid', type: 'submit' }, 'Crear y completar'))));
 }
 
@@ -1115,6 +1169,7 @@ async function viewSettings() {
         h('div', { class: 'ph' }, h('h2', null, 'Importar contactos'), h('button', { class: 'btn sm solid', onclick: () => importDlg() }, ic('download'), 'Importar')),
         h('p', { class: 'muted', style: { margin: 0 } }, 'Trae tus contactos de Google Contactos, iPhone u Outlook (archivo .vcf o .csv), con fotos, cumpleaños y etiquetas. Detecta duplicados.')),
 
+      circlesPanel(),
       noteCategoriesPanel(),
 
       h('section', { class: 'panel cut' },

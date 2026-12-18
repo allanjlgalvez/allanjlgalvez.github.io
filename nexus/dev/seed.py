@@ -47,4 +47,10 @@ rels=[('Laura Méndez Ríos','Roberto Méndez','es esposo(a) de'),('Laura Ménde
 for a,b,l in rels: call('POST','/api/relations',{'from_id':ids[a],'to_id':ids[b],'label':l})
 for t,b,k,dt in [('Cumpleaños 60','Fiesta en casa, le regalamos un reloj.','Historia','2022-11-28'),('','Hipertensión controlada. Toma Losartán 50 mg.','Salud',''),('Cita cardiólogo','Dr. Paredes. Todo estable.','Salud','2026-09-15'),('Idea de regalo','Le gustaría una cafetera italiana.','Regalos','2026-10-30'),('','Le encanta el café de olla y odia el cilantro.','Gustos','')]:
     call('POST',f"/api/entities/{ids['Laura Méndez Ríos']}/events",{'date':dt,'kind':k,'title':t,'body':b})
+# Círculos iniciales (Familia, Amigos, Trabajo, Juegos) según las etiquetas de prueba
+circ={c['name'].lower():c['id'] for c in call('GET','/api/all')['circles']}
+for n,t,d,c in people:
+    for tag in t:
+        if tag in circ: call('POST',f"/api/circles/{circ[tag]}/members",{'ids':[ids[n]]})
+call('POST',f"/api/circles/{circ['familia']}/members",{'ids':[ids['Firulais']]})
 print(json.dumps(ids))

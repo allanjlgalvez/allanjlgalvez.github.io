@@ -65,6 +65,12 @@ func routes(web fs.FS) http.Handler {
 	mux.HandleFunc("DELETE /api/events/{id}", auth(hEventDelete))
 	mux.HandleFunc("PUT /api/note-categories", auth(hNoteCategories))
 
+	mux.HandleFunc("POST /api/circles", auth(hCircleSave))
+	mux.HandleFunc("PUT /api/circles/{id}", auth(hCircleSave))
+	mux.HandleFunc("DELETE /api/circles/{id}", auth(hCircleDelete))
+	mux.HandleFunc("POST /api/circles/{id}/merge", auth(hCircleMerge))
+	mux.HandleFunc("POST /api/circles/{id}/members", auth(hCircleMembers))
+
 	mux.HandleFunc("POST /api/entities/{id}/files", auth(hFileUpload))
 	mux.HandleFunc("DELETE /api/files/{id}", auth(hFileDelete))
 	mux.HandleFunc("GET /files/{id}", auth(hFileServe))
@@ -114,9 +120,13 @@ func writeJSON(w http.ResponseWriter, v any) {
 }
 
 func jsonErr(w http.ResponseWriter, code int, msg string) {
+	writeJSONStatus(w, code, map[string]string{"error": msg})
+}
+
+func writeJSONStatus(w http.ResponseWriter, code int, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(map[string]string{"error": msg})
+	_ = json.NewEncoder(w).Encode(v)
 }
 
 func serverErr(w http.ResponseWriter, err error) {
@@ -256,6 +266,7 @@ type Entity struct {
 	Updated  string          `json:"updated"`
 	Verified string          `json:"verified"`
 	Deleted  string          `json:"deleted"`
+	Circles  []int64         `json:"circles"`
 }
 
 // Columnas que lee scanEntity, en orden.
@@ -308,7 +319,23 @@ func hAll(w http.ResponseWriter, r *http.Request) {
 		ents = append(ents, e)
 	}
 	rows.Close()
+	member, err := circleMembership(db)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	for i := range ents {
+		if c := member[ents[i].ID]; c != nil {
+			ents[i].Circles = c
+		}
+	}
 	out["entities"] = ents
+	circles, err := loadCircles(db)
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	out["circles"] = circles
 
 	rels := []Relation{}
 	rows, err = db.Query(`SELECT r.id,r.from_id,r.to_id,r.label FROM relations r
@@ -352,6 +379,7 @@ func scanEntity(s scanner) (Entity, error) {
 	}
 	e.Tags = json.RawMessage(validJSON(tags, "[]"))
 	e.Data = json.RawMessage(validJSON(data, "{}"))
+	e.Circles = []int64{}
 	return e, err
 }
 
@@ -544,6 +572,10 @@ func hEntityGet(w http.ResponseWriter, r *http.Request) {
 		serverErr(w, err)
 		return
 	}
+	if e.Circles, err = entityCircles(db, id); err != nil {
+		serverErr(w, err)
+		return
+	}
 
 	events := []Event{}
 	rows, err := db.Query(`SELECT id,date,kind,title,body FROM events WHERE entity_id=? ORDER BY date DESC, id DESC`, id)
@@ -586,8 +618,9 @@ func hEntitySave(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		TypeID int64           `json:"type_id"`
 		Name   string          `json:"name"`
-		Tags   json.RawMessage `json:"tags"`
-		Data   json.RawMessage `json:"data"`
+		Tags    json.RawMessage `json:"tags"`
+		Data    json.RawMessage `json:"data"`
+		Circles *[]int64        `json:"circles"` // nil = no cambiar
 	}
 	if !readJSON(w, r, &in) {
 		return
@@ -601,8 +634,14 @@ func hEntitySave(w http.ResponseWriter, r *http.Request) {
 	data := validJSON(string(in.Data), "{}")
 	t := now()
 	id := pathID(r)
+	tx, err := db.Begin()
+	if err != nil {
+		serverErr(w, err)
+		return
+	}
+	defer tx.Rollback()
 	if r.Method == http.MethodPost {
-		res, err := db.Exec(`INSERT INTO entities(type_id,name,tags,data,created,updated) VALUES(?,?,?,?,?,?)`,
+		res, err := tx.Exec(`INSERT INTO entities(type_id,name,tags,data,created,updated) VALUES(?,?,?,?,?,?)`,
 			in.TypeID, in.Name, tags, data, t, t)
 		if err != nil {
 			serverErr(w, err)
@@ -610,7 +649,7 @@ func hEntitySave(w http.ResponseWriter, r *http.Request) {
 		}
 		id, _ = res.LastInsertId()
 	} else {
-		res, err := db.Exec(`UPDATE entities SET type_id=?,name=?,tags=?,data=?,updated=? WHERE id=?`,
+		res, err := tx.Exec(`UPDATE entities SET type_id=?,name=?,tags=?,data=?,updated=? WHERE id=?`,
 			in.TypeID, in.Name, tags, data, t, id)
 		if err != nil {
 			serverErr(w, err)
@@ -620,6 +659,16 @@ func hEntitySave(w http.ResponseWriter, r *http.Request) {
 			jsonErr(w, http.StatusNotFound, "no encontrado")
 			return
 		}
+	}
+	if in.Circles != nil {
+		if err := setEntityCircles(tx, id, *in.Circles); err != nil {
+			serverErr(w, err)
+			return
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		serverErr(w, err)
+		return
 	}
 	writeJSON(w, map[string]int64{"id": id})
 }
