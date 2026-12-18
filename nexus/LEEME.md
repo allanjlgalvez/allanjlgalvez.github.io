@@ -18,16 +18,23 @@ como un diagrama interactivo.
 ## 1. Instalar en `D:\Nexus` (Windows)
 
 1. Crea la carpeta `D:\Nexus`.
-2. Pon ahí el archivo **`actualizar.bat`** y dale doble clic. Descarga la última
-   versión de `nexus.exe` y abre NEXUS.
+2. Instala Go y Git (una sola vez), en PowerShell:
+   `winget install GoLang.Go Git.Git`
+3. Pon en `D:\Nexus` el archivo **`actualizar.bat`** y dale doble clic. Baja el
+   código, compila `nexus.exe` en tu PC (unos segundos) y abre NEXUS.
+   - Se compila en tu PC porque Windows 11, con **Control inteligente de
+     aplicaciones** activado, bloquea los programas descargados sin firma
+     digital, pero no los que se compilan en la propia PC. Si no tienes Go o
+     Git, `actualizar.bat` descarga el programa ya compilado (y Windows podría
+     bloquearlo).
    - Windows SmartScreen puede advertir que es una app desconocida, porque no
      está firmada. Elige **Más información → Ejecutar de todas formas**.
    - El Firewall de Windows preguntará si permites el acceso a la red. Marca
      **Redes privadas** y acepta; eso permite entrar desde el celular.
-3. Se abre una ventana negra (el servidor) y tu navegador en
+4. Se abre una ventana negra (el servidor) y tu navegador en
    `http://localhost:8787`. **Deja esa ventana abierta** mientras usas NEXUS y
    ciérrala para apagarlo.
-4. Crea tu contraseña. **Guárdala bien: no hay forma de recuperarla.**
+5. Crea tu contraseña. **Guárdala bien: no hay forma de recuperarla.**
 
 Desde entonces, para abrir NEXUS das doble clic en el acceso directo **NEXUS**
 que `actualizar.bat` crea en tu escritorio (el hexágono cian con la N rosa), o
@@ -45,7 +52,7 @@ D:\Nexus\
 ### Actualizar a una versión nueva
 
 Cuando haya cambios, solo **doble clic en `actualizar.bat`**. El archivo cierra
-NEXUS, descarga la versión nueva, la reemplaza y lo vuelve a abrir. Tus datos no
+NEXUS, baja el código nuevo, lo compila, lo reemplaza y lo vuelve a abrir. Tus datos no
 se tocan. Si la versión nueva diera problemas, borra `nexus.exe` y renombra
 `nexus.anterior.exe` a `nexus.exe`.
 

@@ -26,7 +26,7 @@ Toda la interfaz, los textos y los mensajes de commit van **en español**.
 ```
 D:\Nexus\
 ├── nexus.exe            ← programa en uso (lo instala/actualiza actualizar.bat)
-├── actualizar.bat       ← descarga la última versión publicada en GitHub
+├── actualizar.bat       ← compila la última versión en la PC (o la descarga si no hay Go/Git)
 ├── datos\               ← DATOS REALES: nexus.db, archivos\, respaldos\, config.json
 └── codigo\              ← este repositorio (rama ccr-04ee6d84-hyehhm)
     ├── .github\workflows\nexus.yml   ← compila y publica nexus.exe en cada push
@@ -146,7 +146,12 @@ para regenerar `rsrc_windows_amd64.syso` (se compila solo en Windows/amd64).
 2. El workflow `.github/workflows/nexus.yml` compila `nexus.exe` (versión
    `1.1.<run>`, vía `-ldflags -X main.version`) y lo sube a la versión de GitHub
    `nexus-latest` junto con `LEEME.md`, `actualizar.bat` y `version.txt`.
-3. Allan da doble clic en `D:\Nexus\actualizar.bat`.
+3. Allan da doble clic en `D:\Nexus\actualizar.bat`. Su Windows 11 tiene **Control inteligente
+   de aplicaciones** activo y bloquea el `nexus.exe` descargado (sin firma), así que el
+   actualizador hace `git fetch` de la rama (en `D:\Nexus\codigo` si existe, si no en
+   `D:\Nexus\.fuente`), extrae `nexus/` con `git archive FETCH_HEAD` a una carpeta temporal
+   (no toca el árbol de trabajo) y compila con Go; la versión la toma de `version.txt` del
+   release. Solo si no hay Go/Git o falla la compilación, descarga el `.exe` del release.
 
 ## Estado actual (v1.2)
 
