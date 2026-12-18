@@ -5,6 +5,9 @@
       "namespace": "android_app",
       "package_name": "io.github.allanjlgalvez.guiamiticaplus",
       "sha256_cert_fingerprints": [
+        "4D:9A:2D:02:3F:29:C9:62:98:9B:0D:02:D9:E4:59:34:20:40:EF:60:3D:28:76:72:79:CA:E8:2C:7B:BB:8F:89",
+        "72:8B:16:5B:1D:A8:6F:D3:06:24:DF:E1:A8:70:BB:E7:31:79:DE:10:34:52:0C:3C:6D:91:8D:CE:A7:E1:83:02",
+        "D4:55:F1:DE:D7:6B:76:51:C4:6E:AB:28:76:96:30:55:D3:63:C3:3D:7F:11:DA:0A:48:9A:B1:98:A4:E5:97:0F",
         "A2:45:0E:9E:AF:0F:9A:5D:F3:CC:2F:8E:3E:FD:FA:39:33:8A:3D:77:CD:DF:63:24:53:C2:E8:CD:64:E3:C4:2E"
       ]
     }
