@@ -995,6 +995,7 @@ function relationDlg(e, rel) {
   const label = h('input', { type: 'text', list: 'nx-rels', value: rel ? rel.label : '', placeholder: 'es hermano(a) de, maneja…', oninput: () => drawSentence() });
   const q = h('input', { type: 'search', placeholder: 'Buscar o escribir un nombre nuevo…', autocomplete: 'off', oninput: () => drawPick() });
   const pick = h('div');
+  const pickList = h('div', { class: 'picklist' });
   const sentence = h('div', { class: 'sentence' });
   const newType = h('select', null, S.types.map(t => h('option', { value: String(t.id) }, t.name)));
 
@@ -1012,8 +1013,10 @@ function relationDlg(e, rel) {
     const n = norm(q.value.trim());
     const linked = new Set(relationsOf(e.id).map(x => x.other.id));
     const list = S.entities.filter(x => x.id !== e.id && (!n || norm(x.name).includes(n))).sort((a, b) => linked.has(a.id) - linked.has(b.id)).slice(0, 30);
-    pick.replaceChildren(q, h('div', { class: 'picklist' },
-      list.map(x => h('div', { class: 'res', onclick: () => { other = x; drawPick(); drawSentence(); label.focus(); } }, avatar(x), h('div', null, h('div', { class: 't' }, x.name), h('div', { class: 's' }, typeOf(x).name + (linked.has(x.id) ? ' · ya conectado' : ''))))),
+    // El buscador no se vuelve a insertar: moverlo en el DOM le quita el foco a cada letra.
+    if (q.parentNode !== pick) pick.replaceChildren(q, pickList);
+    pickList.replaceChildren(
+      ...list.map(x => h('div', { class: 'res', onclick: () => { other = x; drawPick(); drawSentence(); label.focus(); } }, avatar(x), h('div', null, h('div', { class: 't' }, x.name), h('div', { class: 's' }, typeOf(x).name + (linked.has(x.id) ? ' · ya conectado' : ''))))),
       q.value.trim() && !S.entities.some(x => norm(x.name) === n) ? h('div', { class: 'res', style: { gap: '8px', 'flex-wrap': 'wrap' } },
         h('span', null, 'Crear '), h('b', null, `«${q.value.trim()}»`), h('span', null, ' como '), (newType.style.width = 'auto', newType),
         h('button', {
@@ -1023,8 +1026,8 @@ function relationDlg(e, rel) {
               await loadAll(); other = S.E.get(r.id); drawPick(); drawSentence(); label.focus();
             } catch (er) { fail(er); }
           }
-        }, 'Crear')) : null,
-      !list.length && !q.value.trim() ? h('div', { class: 'empty-res' }, 'No hay otros registros todavía.') : null));
+        }, 'Crear')) : '',
+      !list.length && !q.value.trim() ? h('div', { class: 'empty-res' }, 'No hay otros registros todavía.') : '');
   };
 
   const close = modal(rel ? 'Editar conexión' : 'Nueva conexión', h('div', null,
